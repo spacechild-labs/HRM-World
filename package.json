@@ -1,0 +1,14 @@
+{
+  "name": "blank-project",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4"
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}
