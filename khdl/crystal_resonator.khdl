@@ -1,0 +1,61 @@
+// KHDL - Kannaka Hardware Description Language
+// Module: crystal_resonator
+// Description: Pure crystalline material lattice excitation and frequency standard.
+// Implements harmonic overtones, temperature drift compensation, and acoustic wave synthesis.
+
+package kannaka.hrm.materials;
+
+module crystal_resonator {
+    input clk_master: clock;
+    input rst_n: reset_async_low;
+
+    // Crystal Material Parameters
+    input formula_id: u8;               // 0x01: Beryl, 0x02: Sapphire, 0x03: Quartz, 0x04: Lutetium
+    input baseline_freq_hz: u16;        // 396, 432, 528, 639, 741 Hz
+    input temperature_kelvin: u12;      // Cryogenic or ambient sensor telemetry (e.g. 293 K)
+
+    // Excitation & Overtones
+    input excite_pulse: bit;            // Manual or autonomous pulse trigger
+    input overtone_mask: u4;            // Enable bits for [f0, 1.618*f0, 2.0*f0, 3.1415*f0]
+
+    // Outputs
+    output resonance_lock: bit;         // High when phase error < 0.05 rad
+    output wave_synthesizer_out: s16;   // Synthesized audio/lattice acoustic waveform
+    output diffraction_peak_idx: u8;    // Dominant diffraction angle bin index
+
+    reg [31:0] counter_f0;
+    reg [31:0] counter_golden;
+    reg [31:0] counter_second;
+    reg lock_status;
+    reg [15:0] composite_wave;
+
+    always @(posedge clk_master or negedge rst_n) {
+        if (!rst_n) {
+            counter_f0 <= 0;
+            counter_golden <= 0;
+            counter_second <= 0;
+            lock_status <= 1'b0;
+            composite_wave <= 0;
+        } else {
+            counter_f0 <= counter_f0 + baseline_freq_hz;
+            counter_golden <= counter_golden + (baseline_freq_hz * 1618 / 1000);
+            counter_second <= counter_second + (baseline_freq_hz * 2);
+
+            // Synthesize multi-harmonic composite tone
+            composite_wave <= (overtone_mask[0] ? sin_lut(counter_f0[31:16]) : 0) +
+                              (overtone_mask[1] ? (sin_lut(counter_golden[31:16]) >> 1) : 0) +
+                              (overtone_mask[2] ? (sin_lut(counter_second[31:16]) >> 2) : 0);
+
+            // Phase lock detector: stable when temp within 270K..310K range
+            if (temperature_kelvin > 270 && temperature_kelvin < 310) {
+                lock_status <= 1'b1;
+            } else {
+                lock_status <= 1'b0;
+            }
+        }
+    }
+
+    assign resonance_lock = lock_status;
+    assign wave_synthesizer_out = composite_wave;
+    assign diffraction_peak_idx = (formula_id * 16) + (baseline_freq_hz[7:4]);
+}

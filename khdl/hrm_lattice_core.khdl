@@ -1,0 +1,77 @@
+// KHDL - Kannaka Hardware Description Language
+// Module: hrm_lattice_core
+// Description: Core spatial holographic resonance medium interference engine.
+// Synthesizes 3D wave coupling matrices, chiral phase registers, and associative memory bus.
+
+package kannaka.hrm.core;
+
+module hrm_lattice_core {
+    // System clock and fundamental baseline resonance clock (432.0 Hz standard)
+    input clk_sys: clock;
+    input rst_n: reset_async_low;
+    input clk_resonance_ref: clock;      // Baseline 432 Hz Solfeggio clock reference
+    input tune_freq_scalar: u16;          // Frequency multiplier / divisor scalar
+
+    // Crystal Resonance Transducer Bus
+    input crystal_purity: u16;            // Purity metric (fixed-point Q8.8, e.g. 99.4%)
+    input crystal_chiral_sign: bit;       // 0: dextrorotatory, 1: levorotatory
+    input crystal_harmonic_mode: u4;      // Harmonic order selection (1st to 8th harmonic)
+    output crystal_drive_excitation: s16; // Acoustic wave excitation drive signal
+
+    // Spatial Wave Interference Matrix (8x8x8 Wave Nodes = 512 volumetric resonant cells)
+    input wave_pump_amplitude: u12;       // Holographic reference pump beam amplitude
+    input wave_pump_phase: u16;           // Reference phase angle (0..65535 = 0..2*pi)
+    input probe_beam_in: s16;             // Associative query waveform
+    output conjugate_readout_out: s16;    // Phase-conjugate reconstructed wave output
+
+    // Cognitive State and Provenance Hash Bus
+    input  write_enable: bit;             // Commit wave interference state to associative memory
+    input  belief_entropy_in: u32;        // Belief delta entropy measure
+    output wave_coherence_metric: u16;    // Spatial phase coherence index (Q0.16)
+    output evidence_hash_out: u64;        // Hardware cryptographic attribution hash
+
+    // Internal Resonator State Registers
+    reg phase_accumulator: u32;
+    reg harmonic_carrier: s16;
+    reg [511] volumetric_lattice_state: s16;
+    reg coherence_acc: u32;
+    reg prng_hash_state: u64;
+
+    // Resonant Phase-Locked Loop (PLL) accumulator
+    always @(posedge clk_sys or negedge rst_n) {
+        if (!rst_n) {
+            phase_accumulator <= 0;
+            harmonic_carrier <= 0;
+            coherence_acc <= 0;
+            prng_hash_state <= 0x4f8a_e12d_99a1_bb42;
+        } else {
+            // Increment phase relative to tuning scalar and chiral offset
+            phase_accumulator <= phase_accumulator + (tune_freq_scalar * 432);
+
+            // Compute sinusoidal wave carrier with chiral phase shift
+            if (crystal_chiral_sign == 1'b0) {
+                harmonic_carrier <= sin_lut(phase_accumulator[31:16]);
+            } else {
+                harmonic_carrier <= cos_lut(phase_accumulator[31:16]);
+            }
+
+            // Excite spatial holographic lattice cell selected by probe beam
+            if (write_enable) {
+                volumetric_lattice_state[phase_accumulator[8:0]] <= 
+                    (probe_beam_in * wave_pump_amplitude[11:4]) + harmonic_carrier;
+                
+                // Update running cryptographic evidence accumulator
+                prng_hash_state <= (prng_hash_state ^ {belief_entropy_in, probe_beam_in}) * 0x100000001b3;
+            }
+
+            // Compute spatial coherence
+            coherence_acc <= (crystal_purity * 256) - (wave_pump_phase[15:8] * 12);
+        }
+    }
+
+    // Continuous drive signal & associative holographic readout
+    assign crystal_drive_excitation = harmonic_carrier;
+    assign conjugate_readout_out    = volumetric_lattice_state[phase_accumulator[8:0]];
+    assign wave_coherence_metric    = coherence_acc[31:16];
+    assign evidence_hash_out        = prng_hash_state;
+}

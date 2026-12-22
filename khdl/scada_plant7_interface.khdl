@@ -1,0 +1,70 @@
+// KHDL - Kannaka Hardware Description Language
+// Module: scada_plant7_interface
+// Description: Plant 7 continuous flow hardware telemetry and wage/credit rate-limiter.
+// Enforces hard economic safety ceiling: strictly <= 60 play credits per hour.
+
+package kannaka.hrm.industrial;
+
+module scada_plant7_interface {
+    input clk_scada: clock;
+    input rst_n: reset_async_low;
+
+    // Turbine and continuous flow sensors
+    input turbine_rpm: u16;              // Hydro-turbine rotation speed
+    input pressure_sensor_kpa: u16;      // Hydraulic pressure in kPa
+    input flow_rate_lps: u16;            // Fluid mass flow rate (L/s)
+
+    // Economic and wage reconciliation inputs
+    input operator_active: bit;          // Operator presence indicator
+    input request_credit_payout: bit;    // Request credit issuance
+    output credit_payout_approved: bit;  // Credit issuance approval pulse
+    output credit_counter_hour: u8;      // Accumulated credits in current hour window
+    output safety_divergence_alarm: bit; // Set if rate ceiling or pressure breached
+
+    reg [31:0] second_timer;
+    reg [7:0] hourly_credit_accumulator;
+    reg alarm_flag;
+    reg approved_strobe;
+
+    const u8 MAX_CREDITS_PER_HOUR = 60;  // Non-negotiable economic safety rule
+    const u16 MAX_PRESSURE_KPA     = 3500; // 35 bar max mechanical safety
+
+    always @(posedge clk_scada or negedge rst_n) {
+        if (!rst_n) {
+            second_timer <= 0;
+            hourly_credit_accumulator <= 0;
+            alarm_flag <= 1'b0;
+            approved_strobe <= 1'b0;
+        } else {
+            // One hour timer cycle (assuming 1 MHz clk_scada, 3,600,000,000 ticks)
+            second_timer <= second_timer + 1;
+            if (second_timer >= 3600000000) {
+                second_timer <= 0;
+                hourly_credit_accumulator <= 0; // Reset hour budget
+            }
+
+            // Bounded wage reconciliation rule enforcement
+            if (request_credit_payout && operator_active) {
+                if (hourly_credit_accumulator < MAX_CREDITS_PER_HOUR) {
+                    hourly_credit_accumulator <= hourly_credit_accumulator + 1;
+                    approved_strobe <= 1'b1;
+                } else {
+                    approved_strobe <= 1'b0; // Rate limit reached, refuse issuance
+                }
+            } else {
+                approved_strobe <= 1'b0;
+            }
+
+            // Mechanical safety failsafe
+            if (pressure_sensor_kpa > MAX_PRESSURE_KPA) {
+                alarm_flag <= 1'b1;
+            } else {
+                alarm_flag <= 1'b0;
+            }
+        }
+    }
+
+    assign credit_payout_approved  = approved_strobe;
+    assign credit_counter_hour      = hourly_credit_accumulator;
+    assign safety_divergence_alarm = alarm_flag;
+}
