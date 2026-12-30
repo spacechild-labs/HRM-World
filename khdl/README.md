@@ -1,6 +1,8 @@
-# KHDL Hardware Architecture — Holographic Resonance Medium
+# KHDL Holographic Architecture — Holographic Resonance Medium
 
-This directory houses the formal **KHDL (Kannaka Hardware Description Language)** source code defining the hardware building blocks of the Holographic Resonance Medium (HRM) and Plant 7 SCADA safety bounds.
+This directory houses the formal **KHDL (Kannaka Holographic Development Language)** source programs defining the foundational modules of the Holographic Resonance Medium (HRM) and applications within, including acoustic resonators, holographic wave interference lattices, and Plant 7 SCADA safety bounds.
+
+KHDL is a domain-specific programming language created for developing the Holographic Resonance Medium: declaring 3D spatial wave registers, chiral phase loops, harmonic overtones, associative holographic memory interfaces, and verifiable safety guarantees.
 
 ## Modules
 
@@ -12,17 +14,17 @@ This directory houses the formal **KHDL (Kannaka Hardware Description Language)*
 
 ## Building and Simulation
 
-KHDL is designed to be compiled, simulated, and synthesized on a workstation with the native KHDL toolchain installed.
+KHDL programs are compiled, simulated, and deployed within the HRM runtime on a workstation with the native KHDL toolchain installed.
 
 ```bash
-# Verify KHDL syntax and validate register port bindings
+# Verify KHDL program syntax and validate holographic register bindings
 khdl lint khdl/*.khdl
 
-# Elaborate and synthesize the HRM Lattice Core
-khdl build --top kannaka.hrm.core.hrm_lattice_core --target fpga-lattice-hx8k
+# Compile and synthesize the HRM Lattice Core program
+khdl build --top kannaka.hrm.core.hrm_lattice_core --target hrm-lattice-engine
 
-# Run the testbench simulation
+# Run the holographic testbench simulation
 khdl sim --testbench tests/tb_hrm_lattice.khdl --waveform wave_dump.vcd
 ```
 
-*(Note: The browser WebContainer environment runs the React & WebGL interactive studio, while FPGA synthesis and formal hardware proofs are executed on your native workstation with the commands above).*
+*(Note: The browser WebContainer environment runs the React & WebGL interactive studio, while native holographic compilation and formal verification are executed on your workstation with the commands above).*

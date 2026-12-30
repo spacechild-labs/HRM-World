@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { EngineeringProject } from '../types';
 import { sound } from '../services/soundSynthesizer';
-import { Cpu, CheckCircle2, AlertTriangle, Clock, Play, Plus, Layers } from 'lucide-react';
+import { Cpu, CheckCircle2, AlertTriangle, Clock, Play, Plus, Layers } from './icons';
 
 interface EngineeringCityViewProps {
   projects: EngineeringProject[];
@@ -14,7 +14,7 @@ export const EngineeringCityView: React.FC<EngineeringCityViewProps> = ({
   onAddProject,
   soundEnabled,
 }) => {
-  const [selectedProject, setSelectedProject] = useState<EngineeringProject>(projects[0]);
+  const [selectedProject, setSelectedProject] = useState<EngineeringProject | null>(projects[0] ?? null);
   const [simulatingFAT, setSimulatingFAT] = useState(false);
   const [fatOutput, setFatOutput] = useState<string | null>(null);
 
@@ -78,9 +78,14 @@ export const EngineeringCityView: React.FC<EngineeringCityViewProps> = ({
         </div>
 
         <div className="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
-          {projects.map((proj) => {
-            const isSelected = selectedProject.id === proj.id;
-            return (
+          {projects.length === 0 ? (
+            <div className="p-4 rounded-xl border border-dashed border-slate-800 text-center text-xs text-slate-500 font-mono">
+              No active engineering missions. Commission one below.
+            </div>
+          ) : (
+            projects.map((proj) => {
+              const isSelected = selectedProject?.id === proj.id;
+              return (
               <div
                 key={proj.id}
                 onClick={() => {
@@ -122,110 +127,117 @@ export const EngineeringCityView: React.FC<EngineeringCityViewProps> = ({
                 </div>
               </div>
             );
-          })}
+          })
+        )}
         </div>
       </div>
 
       {/* Right Column: Mission Control & Digital Twin Telemetry */}
       <div className="lg:col-span-7 space-y-5">
-        <div className="p-5 rounded-2xl bg-space-900/80 border border-purple-500/30 backdrop-blur-md relative overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-purple-900/40">
-            <div>
-              <div className="text-xs font-mono text-purple-400 tracking-wider">PROJECT LIFECYCLE CONTRACT</div>
-              <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                {selectedProject.title}
-              </h2>
-              <div className="text-xs text-slate-400 font-mono mt-0.5">
-                Assigned Team: <span className="text-purple-300">{selectedProject.assignedTeam}</span> • Lead: <span className="text-cyan-300">{selectedProject.leadAgent}</span>
+        {selectedProject ? (
+          <div className="p-5 rounded-2xl bg-space-900/80 border border-purple-500/30 backdrop-blur-md relative overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-purple-900/40">
+              <div>
+                <div className="text-xs font-mono text-purple-400 tracking-wider">PROJECT LIFECYCLE CONTRACT</div>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  {selectedProject.title}
+                </h2>
+                <div className="text-xs text-slate-400 font-mono mt-0.5">
+                  Assigned Team: <span className="text-purple-300">{selectedProject.assignedTeam}</span> • Lead: <span className="text-cyan-300">{selectedProject.leadAgent}</span>
+                </div>
               </div>
+
+              <button
+                onClick={() => handleRunVirtualFAT(selectedProject)}
+                disabled={simulatingFAT}
+                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-mono text-xs font-semibold shadow-md flex items-center gap-2 transition disabled:opacity-50"
+              >
+                <Play className="w-3.5 h-3.5 fill-white" />
+                {simulatingFAT ? 'Simulating FAT Steps...' : 'Execute Virtual FAT'}
+              </button>
             </div>
 
-            <button
-              onClick={() => handleRunVirtualFAT(selectedProject)}
-              disabled={simulatingFAT}
-              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-mono text-xs font-semibold shadow-md flex items-center gap-2 transition disabled:opacity-50"
-            >
-              <Play className="w-3.5 h-3.5 fill-white" />
-              {simulatingFAT ? 'Simulating FAT Steps...' : 'Execute Virtual FAT'}
-            </button>
-          </div>
-
-          {/* Lifecycle Gates Step Progression */}
-          <div className="mt-4">
-            <span className="text-xs font-mono text-slate-400 block mb-2">Stage Acceptance Pipeline</span>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs font-mono">
-              {[
-                'Requirements',
-                'CAD/Twin Modeling',
-                'BOM & Procurement',
-                'Virtual FAT',
-                'Certified Release'
-              ].map((step, idx) => {
-                const stages = [
+            {/* Lifecycle Gates Step Progression */}
+            <div className="mt-4">
+              <span className="text-xs font-mono text-slate-400 block mb-2">Stage Acceptance Pipeline</span>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs font-mono">
+                {[
                   'Requirements',
                   'CAD/Twin Modeling',
                   'BOM & Procurement',
                   'Virtual FAT',
                   'Certified Release'
-                ];
-                const currentIndex = stages.indexOf(selectedProject.stage);
-                const isPast = idx < currentIndex;
-                const isCurrent = idx === currentIndex;
+                ].map((step, idx) => {
+                  const stages = [
+                    'Requirements',
+                    'CAD/Twin Modeling',
+                    'BOM & Procurement',
+                    'Virtual FAT',
+                    'Certified Release'
+                  ];
+                  const currentIndex = stages.indexOf(selectedProject.stage);
+                  const isPast = idx < currentIndex;
+                  const isCurrent = idx === currentIndex;
 
-                return (
-                  <div
-                    key={step}
-                    className={`p-2 rounded-lg border flex flex-col items-center justify-center gap-1 ${
-                      isCurrent
-                        ? 'bg-purple-900/50 border-purple-400 text-purple-200'
-                        : isPast
-                        ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300'
-                        : 'bg-space-950 border-slate-800 text-slate-500'
-                    }`}
-                  >
-                    {isPast ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    ) : isCurrent ? (
-                      <Clock className="w-4 h-4 text-purple-300 animate-spin" />
-                    ) : (
-                      <Layers className="w-4 h-4 text-slate-600" />
-                    )}
-                    <span className="text-[10px] leading-tight">{step}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Twin Metrics & FAT Results */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <div className="bg-space-950/80 p-3.5 rounded-xl border border-slate-800">
-              <span className="text-xs font-mono text-slate-400 block mb-1">Digital Twin Simulation Health</span>
-              <div className="flex items-center gap-3">
-                <span className="text-2xl font-bold font-mono text-emerald-400">{selectedProject.twinHealth}%</span>
-                <span className="text-xs text-slate-400">Zero divergence with 0xSCADA physics models.</span>
+                  return (
+                    <div
+                      key={step}
+                      className={`p-2 rounded-lg border flex flex-col items-center justify-center gap-1 ${
+                        isCurrent
+                          ? 'bg-purple-900/50 border-purple-400 text-purple-200'
+                          : isPast
+                          ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300'
+                          : 'bg-space-950 border-slate-800 text-slate-500'
+                      }`}
+                    >
+                      {isPast ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      ) : isCurrent ? (
+                        <Clock className="w-4 h-4 text-purple-300 animate-spin" />
+                      ) : (
+                        <Layers className="w-4 h-4 text-slate-600" />
+                      )}
+                      <span className="text-[10px] leading-tight">{step}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="bg-space-950/80 p-3.5 rounded-xl border border-slate-800">
-              <span className="text-xs font-mono text-slate-400 block mb-1">Traceability & Gate Status</span>
-              <div className="flex items-center gap-2">
-                {selectedProject.gateStatus === 'Passed' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                ) : (
-                  <AlertTriangle className="w-4 h-4 text-amber-400" />
-                )}
-                <span className="text-sm font-semibold text-white">{selectedProject.gateStatus}</span>
+            {/* Twin Metrics & FAT Results */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+              <div className="bg-space-950/80 p-3.5 rounded-xl border border-slate-800">
+                <span className="text-xs font-mono text-slate-400 block mb-1">Digital Twin Simulation Health</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl font-bold font-mono text-emerald-400">{selectedProject.twinHealth}%</span>
+                  <span className="text-xs text-slate-400">Zero divergence with 0xSCADA physics models.</span>
+                </div>
+              </div>
+
+              <div className="bg-space-950/80 p-3.5 rounded-xl border border-slate-800">
+                <span className="text-xs font-mono text-slate-400 block mb-1">Traceability & Gate Status</span>
+                <div className="flex items-center gap-2">
+                  {selectedProject.gateStatus === 'Passed' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-amber-400" />
+                  )}
+                  <span className="text-sm font-semibold text-white">{selectedProject.gateStatus}</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          {fatOutput && (
-            <div className="mt-4 p-3 bg-emerald-950/40 border border-emerald-500/50 rounded-xl text-xs font-mono text-emerald-200">
-              {fatOutput}
-            </div>
-          )}
-        </div>
+            {fatOutput && (
+              <div className="mt-4 p-3 bg-emerald-950/40 border border-emerald-500/50 rounded-xl text-xs font-mono text-emerald-200">
+                {fatOutput}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="p-8 rounded-2xl bg-space-900/40 border border-slate-800 text-center text-slate-400 font-mono text-xs">
+            Select an engineering mission from the left or commission a new mission below.
+          </div>
+        )}
 
         {/* Create / Commission New Mission */}
         <div className="p-5 rounded-2xl bg-space-900/60 border border-slate-800">

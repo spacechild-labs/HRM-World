@@ -6,4 +6,9 @@ export default defineConfig({
   server: {
     host: true,
   },
+  build: {
+    target: 'esnext',
+    minify: false,
+    reportCompressedSize: false,
+  },
 });

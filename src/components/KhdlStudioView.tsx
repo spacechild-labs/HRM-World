@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { sound } from '../services/soundSynthesizer';
-import { Cpu, Code2, Terminal, Play, CheckCircle, Sparkles, Layers } from 'lucide-react';
+import { Cpu, Code2, Terminal, Play, CheckCircle, Sparkles, Layers } from './icons';
 
 interface KhdlModuleInfo {
   id: string;

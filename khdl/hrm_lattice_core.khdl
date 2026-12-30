@@ -1,4 +1,4 @@
-// KHDL - Kannaka Hardware Description Language
+// KHDL - Kannaka Holographic Development Language
 // Module: hrm_lattice_core
 // Description: Core spatial holographic resonance medium interference engine.
 // Synthesizes 3D wave coupling matrices, chiral phase registers, and associative memory bus.

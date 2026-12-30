@@ -28,7 +28,7 @@ import {
   Sliders,
   ChevronRight,
   Layers,
-} from 'lucide-react';
+} from './components/icons';
 
 type TabView =
   | 'overview'
@@ -240,7 +240,7 @@ export const App: React.FC = () => {
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Cpu className="w-3.5 h-3.5 text-purple-400" /> KHDL Hardware Studio
+            <Cpu className="w-3.5 h-3.5 text-purple-400" /> KHDL Studio
           </button>
 
           <button

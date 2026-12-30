@@ -1,4 +1,4 @@
-// KHDL - Kannaka Hardware Description Language
+// KHDL - Kannaka Holographic Development Language
 // Module: scada_plant7_interface
 // Description: Plant 7 continuous flow hardware telemetry and wage/credit rate-limiter.
 // Enforces hard economic safety ceiling: strictly <= 60 play credits per hour.

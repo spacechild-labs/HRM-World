@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CrystalSample } from '../types';
 import { sound } from '../services/soundSynthesizer';
-import { Sparkles, Activity, ShieldCheck, Plus, Radio } from 'lucide-react';
+import { Sparkles, Activity, ShieldCheck, Plus, Radio, Layers } from 'lucide-react';
 
 interface CrystalLabViewProps {
   crystals: CrystalSample[];
@@ -28,7 +28,7 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
   onAddCrystal,
   soundEnabled,
 }) => {
-  const [selectedCrystal, setSelectedCrystal] = useState<CrystalSample>(
+  const [selectedCrystal, setSelectedCrystal] = useState<CrystalSample | null>(
     crystals[0] ?? DEFAULT_CRYSTAL
   );
   const [isSynthesizing, setIsSynthesizing] = useState(false);
@@ -36,6 +36,13 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
   const [newFormula, setNewFormula] = useState('');
   const [newStructure, setNewStructure] = useState<CrystalSample['structure']>('Chiral Resonance');
   const [newFreq, setNewFreq] = useState(432);
+
+  // Sync selection if current selected crystal was removed or list updated
+  useEffect(() => {
+    if (!selectedCrystal && crystals.length > 0) {
+      setSelectedCrystal(crystals[0]);
+    }
+  }, [crystals, selectedCrystal]);
 
   const handleExciteResonance = (c: CrystalSample) => {
     if (soundEnabled) {
@@ -55,8 +62,8 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
     setTimeout(() => {
       const generated: CrystalSample = {
         id: `CRY-00${crystals.length + 1}`,
-        name: newName,
-        formula: newFormula || 'KAX-Ψ₂O₃',
+        name: newName.trim(),
+        formula: newFormula.trim() || 'KAX-Ψ₂O₃',
         structure: newStructure,
         purity: parseFloat((97.5 + Math.random() * 2.4).toFixed(1)),
         baseFrequency: Number(newFreq) || 432,
@@ -79,6 +86,8 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
     }, 1000);
   };
 
+  const activeCrystal = selectedCrystal ?? (crystals[0] ?? DEFAULT_CRYSTAL);
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Left List of Discovered Crystals */}
@@ -92,36 +101,42 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
         </div>
 
         <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
-          {crystals.map((c) => {
-            const isSelected = selectedCrystal.id === c.id;
-            return (
-              <div
-                key={c.id}
-                onClick={() => {
-                  setSelectedCrystal(c);
-                  handleExciteResonance(c);
-                }}
-                className={`p-3.5 rounded-xl border cursor-pointer transition text-left ${
-                  isSelected
-                    ? 'bg-cyan-950/40 border-cyan-400 text-cyan-100 shadow-md glow-cyan'
-                    : 'bg-space-900/60 border-slate-800 hover:border-cyan-800/60 text-slate-300'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-cyan-400">{c.id}</span>
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-cyan-900/40 text-cyan-300 border border-cyan-700/40">
-                    {c.baseFrequency} Hz
-                  </span>
+          {crystals.length === 0 ? (
+            <div className="p-4 rounded-xl border border-dashed border-slate-800 text-center text-xs text-slate-400 font-mono">
+              No crystal specimens registered yet. Grow one below.
+            </div>
+          ) : (
+            crystals.map((c) => {
+              const isSelected = activeCrystal.id === c.id;
+              return (
+                <div
+                  key={c.id}
+                  onClick={() => {
+                    setSelectedCrystal(c);
+                    handleExciteResonance(c);
+                  }}
+                  className={`p-3.5 rounded-xl border cursor-pointer transition text-left ${
+                    isSelected
+                      ? 'bg-cyan-950/40 border-cyan-400 text-cyan-100 shadow-md glow-cyan'
+                      : 'bg-space-900/60 border-slate-800 hover:border-cyan-800/60 text-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold text-cyan-400">{c.id}</span>
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-cyan-900/40 text-cyan-300 border border-cyan-700/40">
+                      {c.baseFrequency} Hz
+                    </span>
+                  </div>
+                  <div className="font-medium text-sm mt-1 text-white">{c.name}</div>
+                  <div className="text-xs font-mono text-slate-400 mt-0.5">{c.formula} • {c.structure}</div>
+                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+                    <span>Purity: <strong className="text-emerald-400">{c.purity}%</strong></span>
+                    <span className="text-[10px] text-slate-500 truncate max-w-[140px]">{c.discoveredBy}</span>
+                  </div>
                 </div>
-                <div className="font-medium text-sm mt-1 text-white">{c.name}</div>
-                <div className="text-xs font-mono text-slate-400 mt-0.5">{c.formula} • {c.structure}</div>
-                <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-                  <span>Purity: <strong className="text-emerald-400">{c.purity}%</strong></span>
-                  <span className="text-[10px] text-slate-500 truncate max-w-[140px]">{c.discoveredBy}</span>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
       </div>
 
@@ -132,14 +147,14 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
             <div>
               <div className="text-xs font-mono text-cyan-400 tracking-wider">SELECTED SPECIMEN</div>
               <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                {selectedCrystal.name}
+                {activeCrystal.name}
                 <span className="text-xs px-2 py-0.5 font-mono bg-purple-950/70 border border-purple-500/40 text-purple-300 rounded-md">
-                  {selectedCrystal.structure}
+                  {activeCrystal.structure}
                 </span>
               </h2>
             </div>
             <button
-              onClick={() => handleExciteResonance(selectedCrystal)}
+              onClick={() => handleExciteResonance(activeCrystal)}
               className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-mono text-xs font-semibold shadow-md hover:brightness-110 flex items-center gap-1.5 transition"
             >
               <Radio className="w-3.5 h-3.5 animate-pulse" />
@@ -150,15 +165,15 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
             <div className="bg-space-950/60 p-3 rounded-xl border border-slate-800">
               <span className="text-[11px] font-mono text-slate-400 block">Chemical / Lattice Formula</span>
-              <span className="text-sm font-mono text-cyan-200 font-bold">{selectedCrystal.formula}</span>
+              <span className="text-sm font-mono text-cyan-200 font-bold">{activeCrystal.formula}</span>
             </div>
             <div className="bg-space-950/60 p-3 rounded-xl border border-slate-800">
               <span className="text-[11px] font-mono text-slate-400 block">Fundamental Resonance</span>
-              <span className="text-sm font-mono text-purple-300 font-bold">{selectedCrystal.baseFrequency.toFixed(1)} Hz</span>
+              <span className="text-sm font-mono text-purple-300 font-bold">{activeCrystal.baseFrequency.toFixed(1)} Hz</span>
             </div>
             <div className="bg-space-950/60 p-3 rounded-xl border border-slate-800">
               <span className="text-[11px] font-mono text-slate-400 block">Harmonic Orders</span>
-              <span className="text-xs font-mono text-emerald-300">{selectedCrystal.harmonicOrders.join(' • ')}</span>
+              <span className="text-xs font-mono text-emerald-300">{activeCrystal.harmonicOrders.join(' • ')}</span>
             </div>
           </div>
 
@@ -168,13 +183,13 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
               <span className="flex items-center gap-1.5 text-cyan-300">
                 <Activity className="w-3.5 h-3.5" /> Wave E-002 Diffraction Pattern Spectrogram
               </span>
-              <span>λ = {(3e8 / (selectedCrystal.baseFrequency * 1e6)).toFixed(2)} mm</span>
+              <span>λ = {(3e8 / (activeCrystal.baseFrequency * 1e6)).toFixed(2)} mm</span>
             </div>
             <div className="h-28 flex items-end gap-2 px-2 pb-2 bg-gradient-to-t from-cyan-950/20 to-transparent rounded-lg border border-slate-800/80">
-              {selectedCrystal.diffractionPattern.map((val, idx) => (
+              {activeCrystal.diffractionPattern.map((val, idx) => (
                 <div key={idx} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
                   <div
-                    style={{ height: `${(val / 200) * 100}%` }}
+                    style={{ height: `${Math.min(100, (val / 200) * 100)}%` }}
                     className="w-full rounded-t bg-gradient-to-t from-cyan-600 to-purple-400 transition-all duration-500 shadow-sm"
                   />
                   <span className="text-[9px] font-mono text-slate-500">n={idx + 1}</span>
@@ -188,7 +203,7 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
             <div>
               <span className="text-xs font-mono text-slate-400 block mb-1.5">Verified Applications</span>
               <ul className="space-y-1">
-                {selectedCrystal.applications.map((app, i) => (
+                {activeCrystal.applications.map((app, i) => (
                   <li key={i} className="text-xs text-slate-200 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
                     {app}
@@ -200,8 +215,8 @@ export const CrystalLabView: React.FC<CrystalLabViewProps> = ({
               <span className="text-xs font-mono text-slate-400 block mb-1.5 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Provenance & Timestamp
               </span>
-              <p className="text-xs text-slate-300 font-mono">{selectedCrystal.provenanceTimestamp}</p>
-              <p className="text-xs text-slate-400 mt-1">Discovered by: <span className="text-cyan-300">{selectedCrystal.discoveredBy}</span></p>
+              <p className="text-xs text-slate-300 font-mono">{activeCrystal.provenanceTimestamp}</p>
+              <p className="text-xs text-slate-400 mt-1">Discovered by: <span className="text-cyan-300">{activeCrystal.discoveredBy}</span></p>
             </div>
           </div>
         </div>

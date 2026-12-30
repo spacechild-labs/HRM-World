@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CognitiveMemoryEvent } from '../types';
 import { sound } from '../services/soundSynthesizer';
-import { Brain, Search, Hash, Sparkles } from 'lucide-react';
+import { Brain, Search, Hash, Sparkles } from './icons';
 
 interface CognitiveLedgerViewProps {
   events: CognitiveMemoryEvent[];

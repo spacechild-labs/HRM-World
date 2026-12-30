@@ -6,7 +6,7 @@ import { sound } from '../services/soundSynthesizer';
 interface HoloWorld3DProps {
   regions: WorldRegion[];
   activeRegion: WorldRegion | null;
-  onSelectRegion: (region: WorldRegion) => void;
+  onSelectRegion: (region: WorldRegion | null) => void;
   soundEnabled: boolean;
   baseResonance: number;
 }
@@ -364,9 +364,7 @@ export const HoloWorld3D: React.FC<HoloWorld3DProps> = ({
         <button
           onClick={() => {
             targetCamPos.current.set(0, 28, 55);
-            // Deselect
-            const dummy = null as unknown as WorldRegion;
-            onSelectRegion(dummy);
+            onSelectRegion(null);
           }}
           className="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-space-800 transition text-[11px] font-mono"
         >

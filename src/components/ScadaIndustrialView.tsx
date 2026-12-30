@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../services/soundSynthesizer';
-import { Factory, Zap, ShieldCheck, RefreshCw, Gauge } from 'lucide-react';
+import { Factory, Zap, ShieldCheck, RefreshCw, Gauge } from './icons';
 
 interface ScadaNode {
   id: string;
@@ -62,10 +62,14 @@ interface ScadaIndustrialViewProps {
 
 export const ScadaIndustrialView: React.FC<ScadaIndustrialViewProps> = ({ soundEnabled }) => {
   const [nodes, setNodes] = useState<ScadaNode[]>(INITIAL_NODES);
-  const [selectedNode, setSelectedNode] = useState<ScadaNode>(INITIAL_NODES[0]);
+  const [selectedNodeId, setSelectedNodeId] = useState<string>(INITIAL_NODES[0].id);
   const [wageBatchId, setWageBatchId] = useState(108);
   const [isReconciling, setIsReconciling] = useState(false);
-  const [auditLog, setAuditLog] = useState<string>('Batch #107 reconciled: 60 play credits/hr distributed across 12 industrial nodes. 0 balance anomalies.');
+  const [auditLog, setAuditLog] = useState<string>(
+    'Batch #107 reconciled: 60 play credits/hr distributed across 12 industrial nodes. 0 balance anomalies.'
+  );
+
+  const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? nodes[0] ?? null;
 
   // Minor telemetry jitter for live industrial simulation
   useEffect(() => {
@@ -112,12 +116,12 @@ export const ScadaIndustrialView: React.FC<ScadaIndustrialViewProps> = ({ soundE
 
         <div className="space-y-2.5">
           {nodes.map((node) => {
-            const isSelected = selectedNode.id === node.id;
+            const isSelected = selectedNode?.id === node.id;
             return (
               <div
                 key={node.id}
                 onClick={() => {
-                  setSelectedNode(node);
+                  setSelectedNodeId(node.id);
                   if (soundEnabled) sound.playResonanceTone(216, 0.2);
                 }}
                 className={`p-4 rounded-xl border cursor-pointer transition text-left ${
@@ -145,67 +149,73 @@ export const ScadaIndustrialView: React.FC<ScadaIndustrialViewProps> = ({ soundE
 
       {/* Detail & Credit/Wage Reconciliation */}
       <div className="lg:col-span-7 space-y-5">
-        <div className="p-5 rounded-2xl bg-space-900/80 border border-emerald-500/30 backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-emerald-900/40">
-            <div>
-              <span className="text-xs font-mono text-emerald-400">{selectedNode.id} • {selectedNode.type}</span>
-              <h2 className="text-xl font-bold text-white mt-0.5">{selectedNode.name}</h2>
-              <div className="text-xs text-slate-400 font-mono mt-0.5">Authoritative 0xSCADA State Controller</div>
-            </div>
-
-            <button
-              onClick={handleRunReconciliation}
-              disabled={isReconciling}
-              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-mono text-xs font-semibold shadow-md flex items-center gap-1.5 transition disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isReconciling ? 'animate-spin' : ''}`} />
-              {isReconciling ? 'Settling Ledger...' : 'Run Credit Reconciliation'}
-            </button>
-          </div>
-
-          {/* Telemetry Gauges */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-4">
-            <div className="p-3.5 rounded-xl bg-space-950/70 border border-slate-800">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-                <span>Output Generation</span>
-                <Zap className="w-3.5 h-3.5 text-cyan-400" />
+        {selectedNode ? (
+          <div className="p-5 rounded-2xl bg-space-900/80 border border-emerald-500/30 backdrop-blur-md">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-emerald-900/40">
+              <div>
+                <span className="text-xs font-mono text-emerald-400">{selectedNode.id} • {selectedNode.type}</span>
+                <h2 className="text-xl font-bold text-white mt-0.5">{selectedNode.name}</h2>
+                <div className="text-xs text-slate-400 font-mono mt-0.5">Authoritative 0xSCADA State Controller</div>
               </div>
-              <div className="text-2xl font-bold font-mono text-cyan-300 mt-1">{selectedNode.outputMW} MW</div>
-              <span className="text-[10px] text-slate-400 font-mono">Grid Base Synchronized</span>
+
+              <button
+                onClick={handleRunReconciliation}
+                disabled={isReconciling}
+                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-mono text-xs font-semibold shadow-md flex items-center gap-1.5 transition disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isReconciling ? 'animate-spin' : ''}`} />
+                {isReconciling ? 'Settling Ledger...' : 'Run Credit Reconciliation'}
+              </button>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-space-950/70 border border-slate-800">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-                <span>Lattice Pressure</span>
-                <Gauge className="w-3.5 h-3.5 text-amber-400" />
+            {/* Telemetry Gauges */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-4">
+              <div className="p-3.5 rounded-xl bg-space-950/70 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
+                  <span>Output Generation</span>
+                  <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                </div>
+                <div className="text-2xl font-bold font-mono text-cyan-300 mt-1">{selectedNode.outputMW} MW</div>
+                <span className="text-[10px] text-slate-400 font-mono">Grid Base Synchronized</span>
               </div>
-              <div className="text-2xl font-bold font-mono text-amber-300 mt-1">{selectedNode.pressureBar} bar</div>
-              <span className="text-[10px] text-slate-400 font-mono">Steady hydro-pneumatic</span>
+
+              <div className="p-3.5 rounded-xl bg-space-950/70 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
+                  <span>Lattice Pressure</span>
+                  <Gauge className="w-3.5 h-3.5 text-amber-400" />
+                </div>
+                <div className="text-2xl font-bold font-mono text-amber-300 mt-1">{selectedNode.pressureBar} bar</div>
+                <span className="text-[10px] text-slate-400 font-mono">Steady hydro-pneumatic</span>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-space-950/70 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
+                  <span>Thermal Efficiency</span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                </div>
+                <div className="text-2xl font-bold font-mono text-emerald-300 mt-1">{selectedNode.efficiency}%</div>
+                <span className="text-[10px] text-slate-400 font-mono">Zero energy divergence</span>
+              </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-space-950/70 border border-slate-800">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-                <span>Thermal Efficiency</span>
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            {/* Bounded Wage & Economic Safety Audit */}
+            <div className="mt-5 p-4 rounded-xl bg-space-950 border border-emerald-900/50">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-mono text-emerald-300 uppercase flex items-center gap-1.5 font-bold">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" /> Bounded Wage & Resource Reconciliation Engine
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">Rule: 60 credits/hr maximum</span>
               </div>
-              <div className="text-2xl font-bold font-mono text-emerald-300 mt-1">{selectedNode.efficiency}%</div>
-              <span className="text-[10px] text-slate-400 font-mono">Zero energy divergence</span>
+              <p className="text-xs text-slate-300 leading-relaxed font-mono">
+                {auditLog}
+              </p>
             </div>
           </div>
-
-          {/* Bounded Wage & Economic Safety Audit */}
-          <div className="mt-5 p-4 rounded-xl bg-space-950 border border-emerald-900/50">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-mono text-emerald-300 uppercase flex items-center gap-1.5 font-bold">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" /> Bounded Wage & Resource Reconciliation Engine
-              </span>
-              <span className="text-[10px] font-mono text-slate-400">Rule: 60 credits/hr maximum</span>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed font-mono">
-              {auditLog}
-            </p>
+        ) : (
+          <div className="p-8 rounded-2xl bg-space-900/40 border border-slate-800 text-center text-slate-400 font-mono text-xs">
+            No active 0xSCADA telemetry node selected.
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-// KHDL - Kannaka Hardware Description Language
+// KHDL - Kannaka Holographic Development Language
 // Module: crystal_resonator
 // Description: Pure crystalline material lattice excitation and frequency standard.
 // Implements harmonic overtones, temperature drift compensation, and acoustic wave synthesis.

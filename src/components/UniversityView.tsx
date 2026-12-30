@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { sound } from '../services/soundSynthesizer';
-import { GraduationCap, BookOpen, Award, CheckCircle, Zap, UserCheck, Play } from 'lucide-react';
+import { GraduationCap, BookOpen, Award, CheckCircle, Zap, UserCheck, Play } from './icons';
 
 interface Course {
   id: string;
@@ -111,13 +111,15 @@ export const UniversityView: React.FC<UniversityViewProps> = ({ soundEnabled }) 
             const isEnrolled = enrolledCourses.includes(c.id);
 
             return (
-              <div
+              <button
+                type="button"
                 key={c.id}
                 onClick={() => {
                   setSelectedCourse(c);
                   if (soundEnabled) sound.playResonanceTone(c.resonanceHz, 0.3);
                 }}
-                className={`p-4 rounded-xl border cursor-pointer transition text-left ${
+                aria-pressed={isSelected}
+                className={`w-full p-4 rounded-xl border transition text-left focus:outline-none focus:ring-2 focus:ring-blue-400/60 ${
                   isSelected
                     ? 'bg-blue-950/40 border-blue-400 text-blue-100 shadow-lg'
                     : 'bg-space-900/60 border-slate-800 hover:border-blue-800/60 text-slate-300'
@@ -139,7 +141,7 @@ export const UniversityView: React.FC<UniversityViewProps> = ({ soundEnabled }) 
                   <span>{c.duration}</span>
                   <span className="text-cyan-300 font-mono">{c.enrolledStudents} Scholars</span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
